@@ -1493,7 +1493,7 @@ namespace KKS_FreeHAutoPlay
 		{
 			autoSpeed.Init(ChangeSW, 10f, 20f, isAutoSW: false);
 			ChangeAutoOrga(male: true, enabled: false);
-			ChangeAutoOrga(male: false, enabled: false);
+			ChangeAutoOrga(male: false, enabled: true);
 			ChangeAutoRestart(enabled: false);
 			autoSpeedMin = 0.3f;
 			autoSpeedMax = 0.9f;
@@ -2752,7 +2752,7 @@ namespace KKS_FreeHAutoPlay
 						GVar.HFlag.gaugeMale = 0f;
 						GVar.HFlag.gaugeFemale = 0f;
 						GVar.HFlag.lockGugeFemale = false;
-						GVar.HSceneProc.sprite.OnFemaleGaugeLockOnGauge();
+						GVar.HSceneProc.sprite.gauge[0].tglLock.isOn = false;
 						ForcePlay(PlayState.loop);
 						break;
 					default:
@@ -2768,15 +2768,6 @@ namespace KKS_FreeHAutoPlay
 			if (lastEMode != this.eMode)
 			{
 				lastEMode = this.eMode;
-				switch (lastEMode)
-				{
-				case HFlag.EMode.masturbation:
-				case HFlag.EMode.lesbian:
-					GVar.HFlag.gaugeMale = 0f;
-					GVar.HFlag.lockGugeFemale = true;
-					GVar.HSceneProc.sprite.OnFemaleGaugeLockOnGauge();
-					break;
-				}
 			}
 			if (Input.GetKeyUp(KeyCode.H))
 			{
@@ -2889,7 +2880,7 @@ namespace KKS_FreeHAutoPlay
 						GVar.HFlag.gaugeMale = 0f;
 						GVar.HFlag.gaugeFemale = 0f;
 						GVar.HFlag.lockGugeFemale = false;
-						GVar.HSceneProc.sprite.OnFemaleGaugeLockOnGauge();
+						GVar.HSceneProc.sprite.gauge[0].tglLock.isOn = false;
 						ForcePlay(PlayState.loop);
 						break;
 					default:

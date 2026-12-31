@@ -946,91 +946,97 @@ namespace KKS_TrackingCamera
 			}
 			else if (!next)
 			{
-				screenFade.FadeIn().Forget();
-				return false;
+				goto IL_00b6;
 			}
-			m_AfterFadeOut_Subject.OnNext(Unit.Default);
-			OnActiveCompleteAsObservable.Take(1).Subscribe(delegate
+			if (!(null == Singleton<SharedData>.Instance) && Singleton<SharedData>.Instance.GirlInfos != null && Singleton<SharedData>.Instance.GirlInfos.Length > 0 && !(null == Camera.main))
 			{
-				screenFade.FadeIn().Forget();
-			}).AddTo(screenFade.PanelObj);
-			TCameraBase component = Utl.NewGameObject("TCameraBase", GVar.RootObj.transform).AddComponent<TCameraBase>();
-			bool flag = 0 > layoutIndex && Def.Debug;
-			if (-1 == layoutIndex)
-			{
-				layoutIndex = step;
-			}
-			else
-			{
-				layoutIndex += step;
-			}
-			TCameraInfo[][] array = TCameraInfo.List();
-			int num = array.Length;
-			layoutIndex = ((num > layoutIndex) ? ((0 > layoutIndex) ? (num - 1) : layoutIndex) : 0);
-			if (!flag)
-			{
-				flag = layoutIndex == 0 && Def.Debug;
-			}
-			GirlInfo[] girlInfos = Singleton<SharedData>.Instance.GirlInfos;
-			tCameras = new TCamera[0];
-			TargetFemales targetFemales = TargetFemales.Load();
-			TCameraInfo[] array2 = array[layoutIndex];
-			foreach (TCameraInfo tCameraInfo in array2)
-			{
-				int num3 = 0;
-				if (1 < girlInfos.Length)
+				m_AfterFadeOut_Subject.OnNext(Unit.Default);
+				OnActiveCompleteAsObservable.Take(1).Subscribe(delegate
 				{
-					num3 = targetFemales.FemaleIndex(tCameraInfo.screenIndex, tCameraInfo.cameraIndex);
-					if (0 > num3 || girlInfos.Length <= num3)
+					screenFade.FadeIn().Forget();
+				}).AddTo(screenFade.PanelObj);
+				TCameraBase component = Utl.NewGameObject("TCameraBase", GVar.RootObj.transform).AddComponent<TCameraBase>();
+				bool flag = 0 > layoutIndex && Def.Debug;
+				if (-1 == layoutIndex)
+				{
+					layoutIndex = step;
+				}
+				else
+				{
+					layoutIndex += step;
+				}
+				TCameraInfo[][] array = TCameraInfo.List();
+				int num = array.Length;
+				layoutIndex = ((num > layoutIndex) ? ((0 > layoutIndex) ? (num - 1) : layoutIndex) : 0);
+				if (!flag)
+				{
+					flag = layoutIndex == 0 && Def.Debug;
+				}
+				GirlInfo[] girlInfos = Singleton<SharedData>.Instance.GirlInfos;
+				tCameras = new TCamera[0];
+				TargetFemales targetFemales = TargetFemales.Load();
+				TCameraInfo[] array2 = array[layoutIndex];
+				foreach (TCameraInfo tCameraInfo in array2)
+				{
+					int num3 = 0;
+					if (1 < girlInfos.Length)
 					{
-						num3 = 0;
+						num3 = targetFemales.FemaleIndex(tCameraInfo.screenIndex, tCameraInfo.cameraIndex);
+						if (0 > num3 || girlInfos.Length <= num3)
+						{
+							num3 = 0;
+						}
+					}
+					if (!flag || 2 > tCameraInfo.cameraIndex)
+					{
+						TCamera tCamera = Utl.NewGameObject($"{typeof(TCamera).Name}_{tCameraInfo.screenIndex}-{tCameraInfo.cameraIndex}", Inst.transform).AddComponent<TCamera>().Initialize(girlInfos[num3], tCameraInfo.screenIndex, tCameraInfo.cameraIndex, tCameraInfo.rect, tCameraInfo.layer, tCameraInfo.dutch);
+						tCameras = tCameras.Concat(new TCamera[1] { tCamera }).ToArray();
 					}
 				}
-				if (!flag || 2 > tCameraInfo.cameraIndex)
+				if (stopSwitch)
 				{
-					TCamera tCamera = Utl.NewGameObject($"{typeof(TCamera).Name}_{tCameraInfo.screenIndex}-{tCameraInfo.cameraIndex}", Inst.transform).AddComponent<TCamera>().Initialize(girlInfos[num3], tCameraInfo.screenIndex, tCameraInfo.cameraIndex, tCameraInfo.rect, tCameraInfo.layer, tCameraInfo.dutch);
-					tCameras = tCameras.Concat(new TCamera[1] { tCamera }).ToArray();
-				}
-			}
-			if (stopSwitch)
-			{
-				Observable.NextFrame().Subscribe(delegate
-				{
-					Array.ForEach(tCameras, delegate(TCamera tc)
+					Observable.NextFrame().Subscribe(delegate
 					{
-						tc.ChangeActionModes(ActionMode.AutoRotation, tc.ChangeActionModes(ActionMode.AutoSwitching, mode: false));
+						Array.ForEach(tCameras, delegate(TCamera tc)
+						{
+							tc.ChangeActionModes(ActionMode.AutoRotation, tc.ChangeActionModes(ActionMode.AutoSwitching, mode: false));
+						});
 					});
-				});
-			}
-			else
-			{
-				ShiftAutoStartTiming(tCameras);
-			}
-			tCameras[0].ActiveAsObservable.Subscribe(delegate
-			{
-				Inst.ChangePictMenuStopImage(tCameras[0].actionModes[ActionMode.AutoSwitching]);
-				Inst.pictMenu?.Show();
-				(from d in tCameras[0].actionModes.ObserveReplace()
-					where d.Key == ActionMode.AutoSwitching
-					select d).Subscribe(delegate(DictionaryReplaceEvent<ActionMode, bool> d)
-				{
-					Inst?.ChangePictMenuStopImage(d.NewValue);
-				}).AddTo(Inst);
-			}).AddTo(Inst);
-			CancellationToken cancellationTokenOnDestroy = component.GetCancellationTokenOnDestroy();
-			await UniTask.WaitUntil(() => !tCameras.Any((TCamera tc) => !tc.active), PlayerLoopTiming.Update, cancellationTokenOnDestroy);
-			await UniTask.NextFrame();
-			if (MaleShader.CanToggleMaleShader && null != GVar.HFlag?.player?.chaCtrl)
-			{
-				TCameraManager.Settings settings = TCameraManager.Settings.Load();
-				if (settings.setMaleKKUTSShaderAtSceneLoad)
-				{
-					await UniTask.NextFrame();
-					Singleton<SharedData>.Instance?.MaleUTSManager?.ChangeAllShaders(UTSManager.ShaderType.UTS, settings.setMaleKKUTSPartsState);
 				}
+				else
+				{
+					ShiftAutoStartTiming(tCameras);
+				}
+				tCameras[0].ActiveAsObservable.Subscribe(delegate
+				{
+					Inst.ChangePictMenuStopImage(tCameras[0].actionModes[ActionMode.AutoSwitching]);
+					Inst.pictMenu?.Show();
+					(from d in tCameras[0].actionModes.ObserveReplace()
+						where d.Key == ActionMode.AutoSwitching
+						select d).Subscribe(delegate(DictionaryReplaceEvent<ActionMode, bool> d)
+					{
+						Inst?.ChangePictMenuStopImage(d.NewValue);
+					}).AddTo(Inst);
+				}).AddTo(Inst);
+				CancellationToken cancellationTokenOnDestroy = component.GetCancellationTokenOnDestroy();
+				await UniTask.WaitUntil(() => !tCameras.Any((TCamera tc) => !tc.active), PlayerLoopTiming.Update, cancellationTokenOnDestroy);
+				await UniTask.NextFrame();
+				if (MaleShader.CanToggleMaleShader && null != GVar.HFlag?.player?.chaCtrl)
+				{
+					TCameraManager.Settings settings = TCameraManager.Settings.Load();
+					if (settings.setMaleKKUTSShaderAtSceneLoad)
+					{
+						await UniTask.NextFrame();
+						Singleton<SharedData>.Instance?.MaleUTSManager?.ChangeAllShaders(UTSManager.ShaderType.UTS, settings.setMaleKKUTSPartsState);
+					}
+				}
+				m_ActiveComplete_Subject.OnNext(tCameras[0].screenIndex);
+				return true;
 			}
-			m_ActiveComplete_Subject.OnNext(tCameras[0].screenIndex);
-			return true;
+			goto IL_00b6;
+			IL_00b6:
+			screenFade.FadeIn().Forget();
+			return false;
 		}
 
 		public static async UniTask<bool> AllCloseAsync(UIUtl.ScreenFade screenFade = null, bool fade = true)

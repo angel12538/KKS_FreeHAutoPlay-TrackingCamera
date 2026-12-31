@@ -5416,12 +5416,12 @@ namespace KKS_TrackingCamera
 				if (null != cameraLight)
 				{
 					text = text + Environment.NewLine + Utl.InfoString("Intensity", $"{cameraLight.intensity:0.0}");
-				}
-				if (cameraLight.enabled && 1 < girlInfos.Length && cameraLight.enabled)
-				{
-					bool flag = Utl.CullingMaskStat(cameraLight.cullingMask, girlInfos[0].layer);
-					bool flag2 = Utl.CullingMaskStat(cameraLight.cullingMask, girlInfos[1].layer);
-					text = text + Environment.NewLine + "(" + girlInfos[0].charaName + ": " + (flag ? Utl.Colored("ON") : "OFF") + ", " + girlInfos[1].charaName + ": " + (flag2 ? Utl.Colored("ON") : "OFF") + ")";
+					if (cameraLight.enabled && 1 < girlInfos.Length && cameraLight.enabled)
+					{
+						bool flag = Utl.CullingMaskStat(cameraLight.cullingMask, girlInfos[0].layer);
+						bool flag2 = Utl.CullingMaskStat(cameraLight.cullingMask, girlInfos[1].layer);
+						text = text + Environment.NewLine + "(" + girlInfos[0].charaName + ": " + (flag ? Utl.Colored("ON") : "OFF") + ", " + girlInfos[1].charaName + ": " + (flag2 ? Utl.Colored("ON") : "OFF") + ")";
+					}
 				}
 				return text + Environment.NewLine + "(+Shift: All others OFF)";
 			});

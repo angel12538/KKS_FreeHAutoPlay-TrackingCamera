@@ -88,14 +88,15 @@ namespace KKS_FreeHAutoPlay
 					ShrinkMenuItem();
 				}).AddTo(this);
 			}
-			source.Where<(UnityEngine.SceneManagement.Scene, LoadSceneMode)>(((UnityEngine.SceneManagement.Scene scene, LoadSceneMode mode) s) => "HProc" != s.scene.name && "HProc" == Manager.Scene.NowSceneNames[0]).Subscribe(delegate
+			source.Where<(UnityEngine.SceneManagement.Scene, LoadSceneMode)>(((UnityEngine.SceneManagement.Scene scene, LoadSceneMode mode) s) => "HProc" == s.scene.name).DelayFrame(2).Subscribe(delegate
 			{
 				UniTask.Void(async delegate
 				{
 					await UIUtl.WaitForSceneLoaded<HSceneProc>(null, "Start", "C:\\Rin\\KK_MOD_DEV\\KKS_FreeHAutoPlay\\KKS_FreeHAutoPlay\\MainController.cs");
 					StatusBar.Toggle();
 				});
-			}).AddTo(this);
+			})
+				.AddTo(this);
 			if (ConfigManager.Config.privateUse)
 			{
 				(from _ in (from _ in this.OnKeyDownAsObservable(KeyCode.T)

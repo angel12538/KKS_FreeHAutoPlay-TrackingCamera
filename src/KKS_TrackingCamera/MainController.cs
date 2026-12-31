@@ -58,7 +58,7 @@ namespace KKS_TrackingCamera
 					HideMainCamera();
 				}).AddTo(this);
 			}
-			source.Where(((UnityEngine.SceneManagement.Scene scene, LoadSceneMode mode) x) => "HProc" != x.scene.name && "HProc" == Manager.Scene.NowSceneNames[0]).Subscribe(delegate
+			source.Where(((UnityEngine.SceneManagement.Scene scene, LoadSceneMode mode) x) => "HProc" == x.scene.name).DelayFrame(2).Subscribe(delegate
 			{
 				UniTask.Void(async delegate
 				{
@@ -109,9 +109,13 @@ namespace KKS_TrackingCamera
 						timeout = true;
 					});
 					await UniTask.WaitUntil(() => (Singleton<SharedData>.Instance.GirlInfos != null && Singleton<SharedData>.Instance.GirlInfos.Length != 0) | timeout);
-					TCameraManager.Toggle();
+					if (!(null != TCameraManager.Inst) && !(null == Singleton<SharedData>.Instance) && Singleton<SharedData>.Instance.GirlInfos != null && Singleton<SharedData>.Instance.GirlInfos.Length > 0)
+					{
+						TCameraManager.Toggle();
+					}
 				});
-			}).AddTo(this);
+			})
+				.AddTo(this);
 			IObservable<UnityEngine.SceneManagement.Scene> source3 = ObservableSceneEvent.SceneUnloadedAsObservable();
 			source3.Subscribe(delegate(UnityEngine.SceneManagement.Scene s)
 			{

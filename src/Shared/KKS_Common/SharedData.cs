@@ -53,7 +53,7 @@ namespace KKS_Common
 					LoadDefChaInfo();
 				});
 			}).AddTo(this);
-			source.Where(((UnityEngine.SceneManagement.Scene scene, LoadSceneMode mode) x) => "HProc" != x.scene.name && "HProc" == Manager.Scene.NowSceneNames[0]).Subscribe(delegate
+			source.Where(((UnityEngine.SceneManagement.Scene scene, LoadSceneMode mode) x) => "HProc" == x.scene.name).DelayFrame(2).Subscribe(delegate
 			{
 				UniTask.Void(async delegate
 				{
@@ -63,7 +63,8 @@ namespace KKS_Common
 					LoadGirlInfos();
 					LoadDefChaInfo();
 				});
-			}).AddTo(this);
+			})
+				.AddTo(this);
 			string[] names = new string[2] { "HProc", "CustomScene" };
 			(from _ in ObservableSceneEvent.SceneUnloadedAsObservable()
 				where names.Contains(_.name)

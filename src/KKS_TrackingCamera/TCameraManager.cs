@@ -206,8 +206,12 @@ namespace KKS_TrackingCamera
 			pictMenuItem?.SetInfoFunc((PictMenuItem _) => "Female Settings");
 			pictMenuItem?.OnPointerLeftClickAsObservable().Select((PointerEventData _) => Singleton<SharedData>.Instance.GirlInfo(CurrentHeroines().First().chaCtrl)).Subscribe(delegate(GirlInfo gi)
 			{
-				SimpleAdjustBodyPanel.Toggle(add: true, Pos(), TextAnchor.UpperLeft, gi.index).Forget();
-			}).AddTo(this);
+				if (gi != null)
+				{
+					SimpleAdjustBodyPanel.Toggle(add: true, Pos(), TextAnchor.UpperLeft, gi.index).Forget();
+				}
+			})
+				.AddTo(this);
 			PictMenuItem pictMenuItem2 = pictMenu.Item(PictType.CLOTHES);
 			pictMenuItem2?.SetInfoFunc((PictMenuItem _) => "Clothes Settings");
 			pictMenuItem2?.OnPointerLeftClickAsObservable().Subscribe(delegate
