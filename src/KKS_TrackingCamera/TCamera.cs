@@ -2692,6 +2692,18 @@ namespace KKS_TrackingCamera
 
 		private static SemaphoreSlim semaphore = new SemaphoreSlim(1, 1);
 
+		private static readonly Vector3 ShowerNozokiInnerMin = new Vector3(1.766f, 0.000f, -2.023f);
+
+		private static readonly Vector3 ShowerNozokiInnerMax = new Vector3(3.419f, 2.286f, 0.016f);
+
+		private Transform showerNozokiRoot;
+
+		private bool showerNozokiClampSubscribed;
+
+		private bool showerNozokiDestroyed;
+
+		private bool showerNozokiRetryScheduled;
+
 		public int screenIndex { get; private set; }
 
 		public int cameraIndex { get; private set; }
@@ -2898,6 +2910,7 @@ namespace KKS_TrackingCamera
 			brain = camera.gameObject.AddComponent<CinemachineBrain>();
 			defaultBlend = brain.m_DefaultBlend;
 			brain.m_DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Style.Cut, 0f);
+			InitShowerNozokiClamp();
 			GameObject gameObject = Utl.NewGameObject("VCams", base.transform, worldPositionStays: false);
 			foreach (int item in Enumerable.Range(0, 12))
 			{
@@ -4087,6 +4100,13 @@ namespace KKS_TrackingCamera
 
 		private void OnDestroy()
 		{
+			showerNozokiDestroyed = true;
+			if (showerNozokiClampSubscribed)
+			{
+				CinemachineCore.CameraUpdatedEvent.RemoveListener(OnShowerNozokiCameraUpdated);
+				showerNozokiClampSubscribed = false;
+				showerNozokiRoot = null;
+			}
 			SaveSettings();
 			foreach (MaleShader.MaleObj item in maleObjs.Where((MaleShader.MaleObj obj) => null != obj.cloneObj))
 			{
@@ -4096,6 +4116,224 @@ namespace KKS_TrackingCamera
 			{
 				UnityEngine.Object.Destroy(vcam);
 			});
+		}
+
+		private static ActionGame.ActionMap ResolveActionMap()
+		{
+			ActionScene actionScene = SingletonInitializer<ActionScene>.instance;
+			if (null != actionScene)
+			{
+				ActionGame.ActionMap map = actionScene.GetComponent<ActionGame.ActionMap>();
+				if (null != map)
+				{
+					return map;
+				}
+				if (null != actionScene.Map)
+				{
+					return actionScene.Map;
+				}
+			}
+			if (null != GVar.HSceneProc)
+			{
+				ActionGame.ActionMap map = GVar.HSceneProc.GetComponent<ActionGame.ActionMap>();
+				if (null != map)
+				{
+					return map;
+				}
+				return HarmonyLib.Traverse.Create(GVar.HSceneProc).Field("map").GetValue<ActionGame.ActionMap>();
+			}
+			return null;
+		}
+
+		private void InitShowerNozokiClamp()
+		{
+			if (showerNozokiDestroyed || showerNozokiClampSubscribed || null == camera || null == GVar.HFlag || HFlag.EMode.peeping != GVar.HFlag.mode)
+			{
+				return;
+			}
+			if (TryActivateShowerNozokiClamp())
+			{
+				return;
+			}
+			ActionGame.ActionMap actionMap = ResolveActionMap();
+			if (null != actionMap && !actionMap.isMapLoading && 15 != actionMap.no)
+			{
+				return;
+			}
+			if (showerNozokiRetryScheduled)
+			{
+				return;
+			}
+			showerNozokiRetryScheduled = true;
+			UniTask.Void(async delegate
+			{
+				for (int i = 0; i < 120; i++)
+				{
+					await UniTask.Yield();
+					if (showerNozokiDestroyed || null == this || null == camera || showerNozokiClampSubscribed || null == GVar.HFlag || HFlag.EMode.peeping != GVar.HFlag.mode)
+					{
+						return;
+					}
+					if (TryActivateShowerNozokiClamp())
+					{
+						return;
+					}
+					ActionGame.ActionMap currentMap = ResolveActionMap();
+					if (null != currentMap && !currentMap.isMapLoading && 15 != currentMap.no)
+					{
+						return;
+					}
+				}
+			});
+		}
+
+		private bool TryActivateShowerNozokiClamp()
+		{
+			ActionGame.ActionMap actionMap = ResolveActionMap();
+			if (null == actionMap || actionMap.isMapLoading || 15 != actionMap.no || null == actionMap.mapRoot)
+			{
+				return false;
+			}
+			Transform root = actionMap.mapRoot.transform.Find("p_ks_r04_nozoki");
+			if (null == root)
+			{
+				root = Array.Find(actionMap.mapRoot.GetComponentsInChildren<Transform>(true), (Transform t) => "p_ks_r04_nozoki" == t.name);
+			}
+			if (null == root || showerNozokiClampSubscribed)
+			{
+				return false;
+			}
+			CameraEffectorConfig effectorConfig = camera.GetComponent<CameraEffectorConfig>();
+			if (null != effectorConfig)
+			{
+				effectorConfig.SetFog(false);
+			}
+			GlobalFog globalFog = camera.GetComponent<GlobalFog>();
+			if (null != globalFog)
+			{
+				globalFog.enabled = false;
+			}
+			showerNozokiRoot = root;
+			CinemachineCore.CameraUpdatedEvent.AddListener(OnShowerNozokiCameraUpdated);
+			showerNozokiClampSubscribed = true;
+			return true;
+		}
+
+		private bool TryGetShowerNozokiTargetWorldPos(out Vector3 targetWorld)
+		{
+			if (null != currentVcam && null != currentVcam.virtualCamera && null != currentVcam.virtualCamera.LookAt)
+			{
+				targetWorld = currentVcam.virtualCamera.LookAt.position;
+				return true;
+			}
+			if (null != currentVcam && null != currentVcam.virtualCamera && null != currentVcam.virtualCamera.Follow)
+			{
+				targetWorld = currentVcam.virtualCamera.Follow.position;
+				return true;
+			}
+			if (null != girlInfo && null != girlInfo.spine2)
+			{
+				targetWorld = girlInfo.spine2.position;
+				return true;
+			}
+			if (null != girlInfo && null != girlInfo.root)
+			{
+				targetWorld = girlInfo.root.position + Vector3.up * 1.0f;
+				return true;
+			}
+			targetWorld = Vector3.zero;
+			return false;
+		}
+
+		private void OnShowerNozokiCameraUpdated(CinemachineBrain updatedBrain)
+		{
+			if (updatedBrain != brain || null == camera || null == showerNozokiRoot || null == GVar.HFlag || HFlag.EMode.peeping != GVar.HFlag.mode)
+			{
+				return;
+			}
+			if (0.05f < camera.nearClipPlane)
+			{
+				camera.nearClipPlane = 0.05f;
+			}
+			float margin = Mathf.Max(camera.nearClipPlane * 1.5f + 0.03f, 0.10f);
+			Vector3 boxMin = ShowerNozokiInnerMin + new Vector3(margin, margin, margin);
+			Vector3 boxMax = ShowerNozokiInnerMax - new Vector3(margin, margin, margin);
+			if (boxMin.x >= boxMax.x || boxMin.y >= boxMax.y || boxMin.z >= boxMax.z)
+			{
+				return;
+			}
+			if (!TryGetShowerNozokiTargetWorldPos(out Vector3 targetWorld))
+			{
+				return;
+			}
+			Vector3 camWorld = camera.transform.position;
+			Vector3 targetLocal = showerNozokiRoot.InverseTransformPoint(targetWorld);
+			Vector3 camLocal = showerNozokiRoot.InverseTransformPoint(camWorld);
+			Vector3 p0 = new Vector3(Mathf.Clamp(targetLocal.x, boxMin.x, boxMax.x), Mathf.Clamp(targetLocal.y, boxMin.y, boxMax.y), Mathf.Clamp(targetLocal.z, boxMin.z, boxMax.z));
+			Vector3 delta = camLocal - p0;
+			if (delta.sqrMagnitude < 1e-6f)
+			{
+				return;
+			}
+			float tHit = 1f;
+			if (delta.x > 1e-6f)
+			{
+				tHit = Mathf.Min(tHit, (boxMax.x - p0.x) / delta.x);
+			}
+			else if (delta.x < -1e-6f)
+			{
+				tHit = Mathf.Min(tHit, (boxMin.x - p0.x) / delta.x);
+			}
+			if (delta.y > 1e-6f)
+			{
+				tHit = Mathf.Min(tHit, (boxMax.y - p0.y) / delta.y);
+			}
+			else if (delta.y < -1e-6f)
+			{
+				tHit = Mathf.Min(tHit, (boxMin.y - p0.y) / delta.y);
+			}
+			if (delta.z > 1e-6f)
+			{
+				tHit = Mathf.Min(tHit, (boxMax.z - p0.z) / delta.z);
+			}
+			else if (delta.z < -1e-6f)
+			{
+				tHit = Mathf.Min(tHit, (boxMin.z - p0.z) / delta.z);
+			}
+			tHit = Mathf.Clamp01(tHit);
+			if (tHit >= 0.9999f)
+			{
+				return;
+			}
+			Vector3 clampedLocal = p0 + delta * tHit;
+			clampedLocal = new Vector3(Mathf.Clamp(clampedLocal.x, boxMin.x, boxMax.x), Mathf.Clamp(clampedLocal.y, boxMin.y, boxMax.y), Mathf.Clamp(clampedLocal.z, boxMin.z, boxMax.z));
+			Vector3 clampedWorld = showerNozokiRoot.TransformPoint(clampedLocal);
+			float origDist = Vector3.Distance(targetWorld, camWorld);
+			float clampedDist = Vector3.Distance(targetWorld, clampedWorld);
+			camera.transform.position = clampedWorld;
+			Vector3 lookDir = targetWorld - clampedWorld;
+			if (lookDir.sqrMagnitude > 1e-6f)
+			{
+				Vector3 forward = lookDir.normalized;
+				Vector3 up = Vector3.ProjectOnPlane(camera.transform.up, forward);
+				if (up.sqrMagnitude < 1e-6f)
+				{
+					up = Vector3.ProjectOnPlane(Vector3.up, forward);
+				}
+				if (up.sqrMagnitude < 1e-6f)
+				{
+					up = Vector3.up;
+				}
+				camera.transform.rotation = Quaternion.LookRotation(forward, up.normalized);
+			}
+			float origFov = camera.fieldOfView;
+			if (1f < origFov && origFov < 120f && origDist > clampedDist)
+			{
+				float ratio = Mathf.Clamp(origDist / Mathf.Max(clampedDist, 0.25f), 1f, 1.45f);
+				float halfRad = origFov * 0.5f * Mathf.Deg2Rad;
+				float compFov = 2f * Mathf.Atan(Mathf.Tan(halfRad) * ratio) * Mathf.Rad2Deg;
+				camera.fieldOfView = Mathf.Clamp(compFov, origFov, Mathf.Max(origFov, 55f));
+			}
 		}
 
 		private void ToggleCameraCoverPlayer(Settings settings = null)

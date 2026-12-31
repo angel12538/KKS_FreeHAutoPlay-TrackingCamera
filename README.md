@@ -21,12 +21,12 @@
 
 ## 安装方式与校验
 
-下载 Release `v0.0.16-fix.1` 中的两份 DLL 文件，覆盖放入游戏目录下的 `BepInEx/plugins/KKS_FreeHAutoPlay/` 即可：
+下载 Release `v0.0.16-fix.2` 中的两份 DLL 文件，覆盖放入游戏目录下的 `BepInEx/plugins/KKS_FreeHAutoPlay/` 即可：
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
 | `KKS_FreeHAutoPlay.dll` | `2,227,200` B | `3BBC87FC6B7CC40E865ACF7AF87CEEEFE2B637E884C025D49DEDC105DE119195` |
-| `KKS_TrackingCamera.dll` | `2,525,184` B | `1CE5D3F74BA6E7DB8959D8F374BEEFB18EBA4BB69A545300E11F7C38A75D5585` |
+| `KKS_TrackingCamera.dll` | `2,531,840` B | `965499EBC7AFD8A9A575ED45130DAAA8313207F3C5ED26DC17FD29CBF6F1109A` |
 
 ## 仓库结构
 
